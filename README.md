@@ -1,3 +1,16 @@
+# Report Operacional In-Haus | v36 - Recuperação de senha ADM (10.16)
+
+Na tela administrativa, **Esqueci minha senha** permite redefinir a credencial com autorização do responsável pelo projeto Vercel, sem excluir cadastros.
+
+1. Gere um código aleatório de 32 bytes em base64url (43 caracteres), por exemplo com `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`.
+2. No Vercel, configure em Production as variáveis secretas `ADMIN_RECOVERY_CODE` (o código gerado) e `ADMIN_RECOVERY_EXPIRES_AT` (data/hora ISO 8601 futura, com fuso horário, preferencialmente 30 minutos).
+3. Faça redeploy da versão atual e acesse Administração → Esqueci minha senha. Informe o código e a nova senha, com 12 a 128 caracteres. Entre novamente.
+4. Remova as duas variáveis temporárias e faça redeploy. Para nova recuperação, gere outro código.
+
+O código nunca deve ser versionado ou compartilhado publicamente. O servidor verifica a expiração e limita tentativas por IP; o Redis consome o código de forma atômica, armazena a nova senha com scrypt e invalida sessões anteriores. Não há envio de e-mail nem senha padrão. Sem as variáveis válidas, a recuperação permanece desabilitada. O fluxo normal de login permanece inalterado.
+
+---
+
 # Report Operacional In-Haus | v35 - Motivos somente em variação negativa
 
 - Com **Quadro Ativo acima do Planejado**, a variação aparece com sinal positivo, sem bloco de Ausências/Vagas abertas.

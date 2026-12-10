@@ -1,4 +1,4 @@
-import {authAvailable,matchesPassword,newSession,validSession,setCookie,clearCookie,originOkay,changePassword} from '../lib/auth.mjs';
+import {authAvailable,matchesPassword,newSession,validSession,setCookie,clearCookie,originOkay,changePassword,recoverPassword} from '../lib/auth.mjs';
 import {command,getConfig,saveConfig,storageAvailable} from '../lib/storage.mjs';
 function fail(res,status,message){return res.status(status).json({error:message});}
 export default async function handler(req,res){
@@ -20,6 +20,15 @@ export default async function handler(req,res){
       if(!await matchesPassword(body.password))return fail(res,401,'Senha incorreta.');
       await command(['DEL',key]);
       setCookie(res,await newSession());return res.status(200).json({ok:true});
+    }
+    if(body.action==='recoverPassword'){
+      const ip=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
+      const key='inhaus:auth:recovery:'+ (await import('node:crypto')).createHash('sha256').update(ip).digest('hex');
+      const count=await command(['EVAL',"local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],900) end; return n",1,key]);
+      if(count>5)return fail(res,429,'Muitas tentativas. Tente novamente em 15 minutos.');
+      await recoverPassword(body.code,body.newPassword);
+      clearCookie(res);
+      return res.status(200).json({ok:true,message:'Senha redefinida. Entre com a nova senha.'});
     }
     if(body.action==='logout'){clearCookie(res);return res.status(200).json({ok:true});}
     if(!await validSession(req))return fail(res,401,'Sessão expirada. Entre novamente.');

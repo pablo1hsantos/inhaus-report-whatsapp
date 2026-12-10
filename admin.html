@@ -25,7 +25,7 @@ input:focus,select:focus{border-color:#257a98;box-shadow:0 0 0 3px rgba(37,122,1
 </head>
 <body><div class="top"></div><div class="wrap"><header class="header"><a class="brand" href="/" aria-label="Voltar ao Report Operacional In-Haus"><img class="brand-logo" src="/assets/logo-inhaus-grupo-gps.svg" alt="In-Haus Logística | Grupo GPS" width="380" height="75" decoding="async"></a><nav class="head-links"><a href="/">Voltar ao report</a><button type="button" id="logout" class="btn outline hidden">Sair</button></nav></header>
 <h1 class="h">Administração do Report</h1><p class="sub">Gerencie os cadastros e as regras dos relatórios operacionais.</p>
-<section class="box login" id="loginPanel"><h2>Acesso administrativo</h2><p>Digite a senha para alterar os cadastros. O acesso é validado no servidor.</p><form id="loginForm"><div class="field"><label for="password">Senha</label><input id="password" type="password" required autocomplete="current-password"></div><p id="loginMsg" role="status"></p><button class="btn primary" type="submit" id="loginBtn" style="width:100%">Entrar na administração</button><div style="margin-top:12px;text-align:center"><button type="button" id="testApi" class="btn outline" style="font-size:12px;min-height:34px">Verificar conexão do servidor</button></div></form></section>
+<section class="box login" id="loginPanel"><h2>Acesso administrativo</h2><p>Digite a senha para alterar os cadastros. O acesso é validado no servidor.</p><form id="loginForm"><div class="field"><label for="password">Senha</label><input id="password" type="password" required autocomplete="current-password"></div><p id="loginMsg" role="status"></p><button class="btn primary" type="submit" id="loginBtn" style="width:100%">Entrar na administração</button><div style="margin-top:12px;text-align:center"><button type="button" id="testApi" class="btn outline" style="font-size:12px;min-height:34px">Verificar conexão do servidor</button></div><div style="margin-top:12px;text-align:center"><button type="button" class="btn outline" id="forgotPassword" aria-controls="recoveryForm" aria-expanded="false" style="font-size:13px">Esqueci minha senha</button></div></form><form id="recoveryForm" hidden autocomplete="off" style="margin-top:16px"><h3>Recuperar acesso</h3><p>Use o código temporário fornecido pelo responsável do projeto Vercel. O código funciona uma única vez.</p><div class="field"><label for="recoveryCode">Código de recuperação</label><input type="password" id="recoveryCode" minlength="43" maxlength="43" required autocomplete="off"></div><div class="field"><label for="recoveryNew">Nova senha</label><input type="password" id="recoveryNew" minlength="12" maxlength="128" required autocomplete="new-password"></div><div class="field"><label for="recoveryConfirm">Confirmar nova senha</label><input type="password" id="recoveryConfirm" minlength="12" maxlength="128" required autocomplete="new-password"></div><p id="recoveryMsg" role="status"></p><button type="submit" class="btn primary" id="recoveryBtn" style="width:100%">Redefinir senha</button><button type="button" class="btn outline" id="cancelRecovery" style="width:100%;margin-top:8px">Voltar ao login</button></form></section>
 <section id="workspace" class="hidden"><div class="topbar"><div><strong>Cadastros centralizados</strong><p>Alterações salvas são aplicadas ao report de todos os usuários ao recarregar a página.</p></div><span id="lastSaved" class="pill">Sem alterações</span></div><div class="tabs" id="tabs" role="tablist"><button class="tab" data-tab="supervisors" aria-selected="true">Supervisores</button><button class="tab" data-tab="crs" aria-selected="false">CRs</button><button class="tab" data-tab="shifts" aria-selected="false">Turnos</button><button class="tab" data-tab="units" aria-selected="false">Unidades</button><button class="tab" data-tab="general" aria-selected="false">Geral</button><button class="tab" data-tab="security" aria-selected="false">Segurança</button></div><div class="box content" id="editor" role="tabpanel"></div><div class="sticky-save" id="saveBar"><span id="saveStatus">Revise as alterações antes de salvar.</span><button id="saveBtn" class="btn primary" type="button">Salvar alterações</button></div></section>
 </div>
 <script>
@@ -108,6 +108,24 @@ $('testApi').addEventListener('click',async()=>{
   }catch(e){notify(e.message,'error',true);}
 });
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('loginBtn');b.disabled=true;notify('Validando acesso...','info',true);try{await api('login',{password:$('password').value});await load();}catch(ex){notify(ex.message,'error',true);}finally{b.disabled=false;}});
+function showRecovery(open){
+  $('loginForm').hidden=open;$('recoveryForm').hidden=!open;$('forgotPassword').setAttribute('aria-expanded',String(open));
+  $('recoveryForm').reset();$('recoveryMsg').textContent='';
+  (open?$('recoveryCode'):$('password')).focus();
+}
+$('forgotPassword').addEventListener('click',()=>showRecovery(true));
+$('cancelRecovery').addEventListener('click',()=>showRecovery(false));
+$('recoveryForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const next=$('recoveryNew').value,confirmation=$('recoveryConfirm').value,feedback=$('recoveryMsg'),btn=$('recoveryBtn');
+  if(next!==confirmation){feedback.textContent='A confirmação não corresponde à nova senha.';feedback.className='invalid';return;}
+  btn.disabled=true;feedback.textContent='Validando código...';feedback.className='muted';
+  try{
+    const result=await api('recoverPassword',{code:$('recoveryCode').value,newPassword:next});
+    showRecovery(false);notify(result.message,'success',true);
+  }catch(ex){feedback.textContent=ex.message;feedback.className='invalid';}
+  finally{btn.disabled=false;}
+});
 $('logout').addEventListener('click',async()=>{if(dirty&&!confirm('Há alterações não salvas. Deseja sair?'))return;try{await api('logout');}catch{}location.reload();});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;render();});
 $('editor').addEventListener('input',e=>{const target=e.target;if(target.id==='reportTitle'){cfg.reportTitle=target.value;markDirty();return;}if(target.type==='checkbox')return;const i=Number(target.dataset.index),f=target.dataset.field;if(!Number.isInteger(i))return;let row=tab==='supervisors'?cfg.supervisors[i]:tab==='crs'?cfg.crs[i]:null;if(row&&f!=='code'){row[f]=target.value;markDirty();}});
