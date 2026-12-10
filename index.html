@@ -531,7 +531,7 @@
         }
         const names=$('responsible');names.replaceChildren();opt(names,'','Selecione seu nome');
         const options=$('supervisorOptions');options.replaceChildren();
-        for(const name of Object.keys(SUPERVISOR_CRS)){
+        for(const name of Object.keys(SUPERVISOR_CRS).sort((a,b)=>a.localeCompare(b,'pt-BR',{sensitivity:'base'}))){
           opt(names,name,name);
           const item=document.createElement('button');item.type='button';item.className='picker-option';
           item.dataset.supervisor=name;item.setAttribute('role','option');item.setAttribute('aria-selected','false');
