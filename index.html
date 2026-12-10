@@ -695,7 +695,7 @@
         updateCount();
         updateToolbarState();
       }
-      function numberVal(raw){if(raw===''||!/^(0|[1-9]\d*)$/.test(raw))return null;return Number(raw)}
+      function numberVal(raw){if(raw===''||!/^\d+$/.test(raw))return null;return Number(raw)}
       function signedDelta(n){return n>0?`+${n}`:n<0?`−${Math.abs(n)}`:'0'}
       function updateAbs(code){
         const qp=numberVal(crInput(code,'qp')?.value.trim()||''),qa=numberVal(crInput(code,'qa')?.value.trim()||'');
