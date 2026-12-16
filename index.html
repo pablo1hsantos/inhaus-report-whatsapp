@@ -510,6 +510,10 @@
       const DEFAULT_CONFIG={"revision":"inicial","reportTitle":"IN-HAUS | REPORT OPERACIONAL","shifts":["1º turno","2º turno","3º turno","Administrativo"],"units":[{"name":"toneladas","decimals":true},{"name":"produtos","decimals":false}],"crs":[{"code":"27299","name":"Whirlpool Rio Claro","unit":"produtos","vehiclesOnly":false,"itemsEnabled":false},{"code":"64399","name":"Arcelor HUB","unit":"toneladas","vehiclesOnly":false,"itemsEnabled":true},{"code":"65496","name":"Arcelor Trefila","unit":"toneladas","vehiclesOnly":false,"itemsEnabled":false,"headcountOnly":true},{"code":"66003","name":"Arcelor Transporte","unit":"toneladas","vehiclesOnly":false,"itemsEnabled":false,"fleetAvailabilityEnabled":true},{"code":"66655","name":"Arcelor Belgo","unit":"toneladas","vehiclesOnly":false,"itemsEnabled":false,"headcountOnly":true},{"code":"74590","name":"Arcelor CDB AE","unit":"toneladas","vehiclesOnly":false,"itemsEnabled":true},{"code":"77850","name":"Arcelor CDB III","unit":"toneladas","vehiclesOnly":false,"itemsEnabled":true},{"code":"85080","name":"Arcelor Inspeções IRC","unit":"","vehiclesOnly":true,"itemsEnabled":false,"vehiclesActualOnly":true},{"code":"85082","name":"Arcelor Inspeções PIR","unit":"","vehiclesOnly":true,"itemsEnabled":false,"vehiclesActualOnly":true},{"code":"97478","name":"Whirlpool Jundiai","unit":"produtos","vehiclesOnly":false,"itemsEnabled":false},{"code":"97487","name":"Arcelor Peação","unit":"","vehiclesOnly":true,"itemsEnabled":false}],"supervisors":[{"name":"LINCOLN LIMA DA CUNHA","defaultShift":"","crs":["97478"]},{"name":"ADRIANO BEZERRA DE SOUZA","defaultShift":"","crs":["66655"]},{"name":"ALLAN DA TRINDADE ALVES","defaultShift":"","crs":["66655"]},{"name":"RAFAEL RODRIGUES ZARATINI","defaultShift":"","crs":["85080","85082"]},{"name":"DIEGO FLORIN DA SILVA","defaultShift":"","crs":["27299"]},{"name":"ALEXANDRE FERNANDO BARBOSA","defaultShift":"Administrativo","crs":["64399","74590","77850","97487"]},{"name":"SANDRO ALEXANDRE DA SILVA","defaultShift":"","crs":["66003","65496"]},{"name":"ALEF AUGUSTO FRANCA","defaultShift":"3º turno","crs":["64399","74590","77850","97487"]},{"name":"GABRIELLE PAES JANUARIO DA SILVA","defaultShift":"","crs":["97478"]}]};
       let SUPERVISOR_CRS={},CRS={},VEHICLES_ONLY=new Set(),HEADCOUNT_ONLY=new Set(),INSPECTION_ACTUAL_ONLY=new Set(),ITEMS_CRS=new Set(),FLEET_CRS=new Set(),FIXED_SHIFTS={},UNITS={},REPORT_TITLE='IN-HAUS | REPORT OPERACIONAL';
       const fields=['vehiclesPlan','vehiclesActual','volumePlan','volumeActual','itemsPlan','itemsActual','fleetTotal','fleetAvailable','fleetReason','qp','qa','absences','openPositions','issues','pending'];
+      const BELGO_CR='66655';
+      const belgoFields=[['belgoAbsAdm','Falta T ADM'],['belgoAbsB','Falta T B'],['belgoAbsC','Falta T C'],['belgoVacation','Férias']];
+      const isBelgo=code=>code===BELGO_CR;
+      const recordFields=code=>isBelgo(code)?[...fields,...belgoFields.map(([field])=>field)]:fields;
       function applyConfig(config){
         const c=config&&Array.isArray(config.supervisors)&&Array.isArray(config.crs)?config:DEFAULT_CONFIG;
         SUPERVISOR_CRS=Object.fromEntries(c.supervisors.map(s=>[s.name,s.crs]));
@@ -583,15 +587,20 @@
               ${volumeRow}
               ${itemsRow}
             </div>${fleetBlock}`;
+        const belgoBlock=isBelgo(code)?`<div class="personnel-breakdown"><div class="metrics-head">Ausências por turno <span class="breakdown-optional">(opcional)</span></div>
+          <p class="reason-hint">Campos em branco são considerados zero no cálculo. Não é obrigatório fechar a conta.</p>
+          <div class="people-grid">${belgoFields.map(([field,label])=>`<div class="field"><label for="cr-${code}-${field}">${label}</label>${inputHtml(code,field,label)}</div>`).join('')}</div>
+          <div class="abs-inline"><span>Presentes <span class="balance-caption">(Ativo − Faltas − Férias)</span></span><output id="cr-${code}-present" class="abs-output" aria-live="polite">—</output></div>
+          <div class="abs-inline"><span>Variação efetiva <span class="balance-caption">(Presentes − Planejado)</span></span><output id="cr-${code}-effective" class="abs-output" aria-live="polite">—</output></div></div>`:'';
         const peopleBlock=`<div class="metrics-head">Quadro de pessoal</div>
             <div class="people-grid"><div class="field"><label for="cr-${code}-qp">Quadro Planejado</label>${inputHtml(code,'qp','Quadro Planejado','number')}</div>
               <div class="field"><label for="cr-${code}-qa">Quadro Ativo</label>${inputHtml(code,'qa','Quadro Ativo','number')}</div>
             </div>
             <div class="abs-inline"><span>Variação do quadro <span class="balance-caption">(Ativo − Planejado)</span></span><output id="cr-${code}-abs" class="abs-output" aria-live="polite" for="cr-${code}-qp cr-${code}-qa">—</output></div>
-            <div class="personnel-breakdown" id="cr-${code}-personnel-breakdown" hidden><div class="metrics-head"><span id="cr-${code}-reason-title">Justificativa da variação negativa</span><span class="reason-required req"> *</span></div>
+            ${isBelgo(code)?belgoBlock:`<div class="personnel-breakdown" id="cr-${code}-personnel-breakdown" hidden><div class="metrics-head"><span id="cr-${code}-reason-title">Justificativa da variação negativa</span><span class="reason-required req"> *</span></div>
               <p class="reason-hint" id="cr-${code}-reason-hint" aria-live="polite">Indique a origem do déficit: ausências, vagas abertas ou ambas.</p>
               <div class="people-grid"><div class="field"><label for="cr-${code}-absences">Ausências (absenteísmo)</label>${inputHtml(code,'absences','Ausências por absenteísmo','number')}</div>
-                <div class="field"><label for="cr-${code}-openPositions">Vagas abertas</label>${inputHtml(code,'openPositions','Vagas abertas','number')}</div></div></div>`;
+                <div class="field"><label for="cr-${code}-openPositions">Vagas abertas</label>${inputHtml(code,'openPositions','Vagas abertas','number')}</div></div></div>`}`;
         return `<article class="cr-card${expanded?'':' is-collapsed'}" data-cr="${code}">
           <div class="cr-card-head"><div class="cr-identity"><span class="cr-mark"><svg class="ui-icon" aria-hidden="true"><use href="#ico-building"/></svg></span><div class="cr-titles"><h3 class="cr-card-title">CR ${code}</h3><p class="cr-name">${escapeHtml(CRS[code])}</p></div></div>
           <div class="cr-meta"><span class="cr-progress" data-progress>Sem dados</span>
@@ -625,7 +634,7 @@
         document.querySelectorAll('#crList .cr-card').forEach(card=>setCardExpanded(card,expanded,false));
         updateToolbarState();
       }
-      function dataOf(code){const obj={};for(const f of fields)obj[f]=String(crInput(code,f)?.value||'').trim();return obj}
+      function dataOf(code){const obj={};for(const f of recordFields(code))obj[f]=String(crInput(code,f)?.value||'').trim();return obj}
       function hasData(code){
         const record=dataOf(code);
         // Ausências e vagas abertas só compõem o relatório se houver déficit.
@@ -687,7 +696,7 @@
         const saved=draft.records?.[name]||{};
         for(const code of codes){
           const row=saved[code]||{};
-          for(const field of fields){const el=crInput(code,field);if(el&&typeof row[field]==='string'){const raw=row[field];el.value=(volumeDecimals(code)&&(field==='volumePlan'||field==='volumeActual'))?raw.replace(/,/g,'.'):raw}}
+          for(const field of recordFields(code)){const el=crInput(code,field);if(el&&typeof row[field]==='string'){const raw=row[field];el.value=(volumeDecimals(code)&&(field==='volumePlan'||field==='volumeActual'))?raw.replace(/,/g,'.'):raw}}
           if(row.issues||row.pending){const details=document.querySelector(`[data-cr="${code}"] details`);if(details)details.open=true}
           updateFleet(code);
         }
@@ -696,6 +705,12 @@
         updateToolbarState();
       }
       function numberVal(raw){if(raw===''||!/^\d+$/.test(raw))return null;return Number(raw)}
+      function belgoBalance(record){
+        const active=numberVal(record.qa??''),planned=numberVal(record.qp??'');
+        const counts=belgoFields.map(([field])=>{const raw=record[field]??'';return raw===''?0:numberVal(raw)});
+        const present=active===null||counts.some(n=>n===null)?null:active-counts.reduce((sum,n)=>sum+n,0);
+        return {present,effective:present===null||planned===null?null:present-planned};
+      }
       function signedDelta(n){return n>0?`+${n}`:n<0?`−${Math.abs(n)}`:'0'}
       function updateAbs(code){
         const qp=numberVal(crInput(code,'qp')?.value.trim()||''),qa=numberVal(crInput(code,'qa')?.value.trim()||'');
@@ -705,6 +720,13 @@
         el.classList.toggle('negative',ready&&qa<qp);
         el.classList.toggle('positive',ready&&qa>qp);
         el.title=ready?'Variação do quadro: Ativo − Planejado. Quando negativa, informe se o déficit decorre de ausências e/ou vagas abertas.':'Informe o Quadro Planejado e o Quadro Ativo para calcular a variação.';
+        if(isBelgo(code)){
+          el.title=ready?'Variação do quadro: Ativo − Planejado.':'Informe o Quadro Planejado e o Quadro Ativo para calcular a variação.';
+          const {present,effective}=belgoBalance(dataOf(code));
+          const presentEl=$(`cr-${code}-present`),effectiveEl=$(`cr-${code}-effective`);
+          if(presentEl){presentEl.textContent=present===null?'—':String(present);presentEl.classList.toggle('negative',present!==null&&present<0);}
+          if(effectiveEl){effectiveEl.textContent=effective===null?'—':signedDelta(effective);effectiveEl.classList.toggle('negative',effective!==null&&effective<0);effectiveEl.classList.toggle('positive',effective!==null&&effective>0);}
+        }
         const negative=ready&&qa<qp;
         const breakdown=$(`cr-${code}-personnel-breakdown`);
         if(breakdown){
@@ -826,7 +848,12 @@
             }
             // Motivos são parte da variação negativa, não indicadores avulsos.
             const planned=numberVal(qp),active=numberVal(qa);
-            if(planned!==null&&active!==null&&active<planned){
+            if(isBelgo(code)){
+              const abs=belgoFields.filter(([field])=>d[field]!=='').map(([field,label])=>`  ${label}: ${displayNumber(d[field])}`);
+              if(abs.length)lines.push('• *Ausências por turno:*',...abs);
+              const {present,effective}=belgoBalance(d);
+              if(present!==null)lines.push(`• *Disponibilidade efetiva:*\n  Presentes: ${present}${effective===null?'':` | *Variação efetiva:* ${signedDelta(effective)}`}`);
+            }else if(planned!==null&&active!==null&&active<planned){
               const reasons=[];
               if(absences!=='')reasons.push(`Ausências (absenteísmo): ${displayNumber(absences)}`);
               if(openPositions!=='')reasons.push(`Vagas abertas: ${displayNumber(openPositions)}`);
@@ -861,7 +888,7 @@
         if(!SUPERVISOR_CRS[val('responsible')])return focusError($('responsible'),'Selecione o supervisor.');
         if(!val('shift'))return focusError($('shift'),'Selecione o turno para continuar.');
         for(const code of linked()){
-          for(const f of ['qp','qa','absences','openPositions','vehiclesPlan','vehiclesActual',...(ITEMS_CRS.has(code)?['itemsPlan','itemsActual']:[]),...(FLEET_CRS.has(code)?['fleetTotal','fleetAvailable']:[])]){
+          for(const f of ['qp','qa','absences','openPositions',...(isBelgo(code)?belgoFields.map(([field])=>field):[]),'vehiclesPlan','vehiclesActual',...(ITEMS_CRS.has(code)?['itemsPlan','itemsActual']:[]),...(FLEET_CRS.has(code)?['fleetTotal','fleetAvailable']:[])]){
             const el=crInput(code,f);
             if(!el)continue;
             const raw=el.value.trim();
@@ -871,7 +898,7 @@
           // variação positiva ou zero não precisa de justificativa.
           const planned=numberVal(crInput(code,'qp')?.value.trim()||'');
           const active=numberVal(crInput(code,'qa')?.value.trim()||'');
-          if(planned!==null&&active!==null&&active<planned){
+          if(!isBelgo(code)&&planned!==null&&active!==null&&active<planned){
             const absence=numberVal(crInput(code,'absences')?.value.trim()||'')||0;
             const vacancies=numberVal(crInput(code,'openPositions')?.value.trim()||'')||0;
             if(absence+vacancies===0)return focusError(crInput(code,'absences'),`No CR ${code}, informe se a variação negativa é por ausências e/ou vagas abertas.`);
