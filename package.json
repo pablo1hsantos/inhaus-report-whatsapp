@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check api/admin.js && node --check api/config.js && node --check api/health.js && node --check lib/defaults.mjs && node --check lib/storage.mjs && node --check lib/auth.mjs"
+    "check": "node --check api/admin.js && node --check api/config.js && node --check api/health.js && node --check lib/defaults.mjs && node --check lib/storage.mjs && node --check lib/auth.mjs && node --check assets/report-message.js && npm test",
+    "test": "node --test test/report-message.test.js"
   }
 }

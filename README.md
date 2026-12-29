@@ -12,9 +12,11 @@ Registre os indicadores de cada centro de resultado (CR) e prepare uma única me
 ## Como fechar o turno
 
 1. Confira a data e selecione o turno e o supervisor. O formulário mostra os CRs vinculados ao supervisor escolhido.
-2. Preencha os indicadores de cada CR. Use **0** para registrar uma quantidade zero e deixe em branco o que não foi informado.
-3. Registre os desvios e as pendências e revise o **Fechamento geral**.
-4. Confira a prévia em **Mensagem pronta**. Selecione **Copiar mensagem** ou **Enviar pelo WhatsApp**. Escolha o grupo e confirme o envio no WhatsApp.
+2. Preencha os indicadores de cada CR. Use **0** para registrar uma quantidade zero e deixe em branco o que não foi informado. A barra indica quantos CRs têm dados. Selecione o título de um CR para abrir ou recolher os campos.
+3. Registre os desvios e as pendências. Se escolher um status em **Fechamento geral**, ele aparecerá uma vez no início da mensagem. Para removê-lo, toque novamente na mesma opção.
+4. Confira **Mensagem pronta**. No celular, use **Prévia** para ler a mensagem e **Editar** para voltar ao preenchimento. Selecione **Copiar mensagem** ou **Enviar pelo WhatsApp**. Escolha o grupo e confirme o envio no WhatsApp.
+
+A mensagem inclui apenas os CRs com dados. A leitura de cada indicador é **realizado de programado**. Por exemplo, **Veículos 12 de 25 · 48%**. O percentual só aparece se os dois valores forem informados e a programação for maior que zero. Em unidades decimais, use vírgula ou ponto decimal, sem separador de milhares. A mensagem usa vírgula e preserva as casas informadas.
 
 ## Regras de preenchimento
 
@@ -31,7 +33,9 @@ No **Belgo**, por exemplo, uma equipe com 20 pessoas planejadas e 22 ativas tem 
 
 Em **Administração**, mantenha supervisores, vínculos com CRs, turnos e unidades. Use **Verificar conexão do servidor** para conferir a configuração da API.
 
-A Vercel acompanha a branch `main`. A raiz do projeto contém [index.html](index.html), [admin.html](admin.html), [assets/](assets/), [api/](api/), [lib/](lib/) e [package.json](package.json). Execute `npm run check` para validar a sintaxe dos módulos do servidor. Após uma publicação, confira a API e a prévia de uma mensagem antes de enviá-la.
+A Vercel acompanha a branch `main`. A página de [fechamento](index.html) usa [report.css](assets/report.css) e compartilha a formatação da prévia, da cópia e do envio em [report-message.js](assets/report-message.js). A [administração](admin.html) e as pastas [api/](api/) e [lib/](lib/) mantêm os cadastros.
+
+Execute `npm run check` para validar a sintaxe dos módulos e rodar os [testes de formatação](test/report-message.test.js). Após uma publicação, confira a API e a prévia de uma mensagem antes de enviá-la.
 
 <details>
 <summary>Configuração do servidor e recuperação de acesso</summary>
